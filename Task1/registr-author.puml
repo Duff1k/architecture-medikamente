@@ -1,0 +1,37 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_LEFT_RIGHT()
+
+Person(patient, "Пациент", "Записывается, просматривает информацию о визитах")
+Person(reception, "Сотрудник ресепшена", "Создаёт/редактирует записи пациентов")
+System_Boundary(medicamente, "Медикаменте") {
+  Container(fe, "Frontend / Мобильное приложение", "Web/IOS/Android", "UI для пациентов и сотрудников")
+  Container(auth, "Auth-Service", "OIDC/MFA", "Аутентификация/авторизация, сессии, токены")
+  Container(patientSvc, "Patient-Service", "Java/Postgres", "Карточки пациентов, согласия (PII/PHI)")
+  Container(scheduling, "Scheduling-Service", "Java/Postgres", "Расписание и записи")
+  Container(notify, "Notify-Service", "SMTP/SMS", "Уведомления e-mail/SMS/push")
+  ContainerDb(patientDb, "PatientDB", "Postgres (AES-256)", "PII/PHI")
+  ContainerDb(scheduleDb, "ScheduleDB", "Postgres (AES-256)", "Записи/расписание")
+  Container(audit, "Audit/WORM", "ELK/SIEM", "Неперезаписываемый журнал доступа/изменений")
+}
+
+System_Ext(smsgw, "SMS/Email шлюз", "Отправка сообщений")
+System_Ext(ad, "SSO/AD", "Учётные записи сотрудников")
+
+Rel(patient, fe, "Ввод PII, авторизация")
+Rel(reception, fe, "Создание/редактирование записей")
+Rel(fe, auth, "OIDC/OAuth2 (TLS)")
+Rel(auth, ad, "AD/LDAP (TLS)")
+Rel(auth, fe, "JWT/сессия")
+Rel(fe, patientSvc, "CRUD PII/PHI (TLS)")
+Rel(patientSvc, patientDb, "SQL (at-rest AES-256)")
+Rel(fe, scheduling, "Создание записи (TLS)")
+Rel(scheduling, scheduleDb, "SQL (at-rest AES-256)")
+Rel(scheduling, notify, "Напоминания")
+Rel(notify, smsgw, "SMTP/SMS (TLS)")
+Rel(patientSvc, audit, "Аудит событий")
+Rel(scheduling, audit, "Аудит событий")
+Rel(auth, audit, "Аудит событий")
+
+SHOW_LEGEND()
+@enduml

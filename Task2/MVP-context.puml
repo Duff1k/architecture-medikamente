@@ -1,0 +1,61 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+title C4-Context — "Медикаменте" (Privacy by Design)
+
+Person(patient, "Пациент", "Записывается на прием, оплачивает, получает результаты анализов (только свои).")
+Person(reception, "Сотрудник ресепшена", "Создает/редактирует записи, звонки-напоминания.")
+Person(doctor, "Врач", "Ведет прием, смотрит PHI, формирует направления в лаборатории.")
+Person(cashier, "Кассир", "Принимает оплату, работает с ККМ.")
+Person(ba, "Бухгалтер", "Бухгалтерский учет, отчеты.")
+Person(netadmin, "Администратор/DevOps", "Управляет инфраструктурой, мониторингом и безопасностью.")
+
+System_Boundary(core, "Medicamente Digital Platform") {
+  System(system, "Операционная платформа Медикаменте", "Порталы (пациент/сотрудник), CRM/EMR, запись, интеграции.")
+}
+
+' Внешние и смежные системы (privacy/security fabric и контрагенты)
+System_Ext(idp, "IdP/SSO", "OIDC/MFA, RBAC/ABAC")
+System_Ext(pdp, "Policy Decision/Enforcement", "OPA/Ranger — политики доступа и маскирования")
+System_Ext(consent, "Consent & DSAR", "Согласия и права субъектов данных")
+System_Ext(kms, "KMS/HSM & Vault", "Ключи шифрования и секреты")
+System_Ext(catalog, "Data Catalog & Lineage", "Atlas/Collibra — теги, lineage, retention")
+System_Ext(siem, "SIEM/UEBA", "Аудит, корреляция, алерты")
+System_Ext(dlp, "DLP/DRM", "Контроль документов/почты, водяные знаки")
+System_Ext(token, "Tokenization/Pseudonymization", "Токены, де-идентификация")
+System_Ext(apiGw, "API Gateway + WAF", "Контракты, mTLS, rate-limit")
+System_Ext(lab, "Лаборатория", "Внешний ЛИС/API результатов")
+System_Ext(pay, "Платежный шлюз/Банк", "Эквайринг, токенизация карт")
+System_Ext(acc, "1С:Бухгалтерия", "Файловый режим / учет")
+System_Ext(inv, "1С:Торговля и склад", "Учет ТМЦ")
+System_Ext(ofd, "ОФД/ФНС", "Фискальные данные/чеки")
+System_Ext(sms, "SMS/Email провайдер", "Уведомления")
+
+' Взаимодействия людей с платформой
+Rel(patient, system, "Запись, ЛК, просмотр результатов", "TLS 1.3")
+Rel(reception, system, "Создание/управление записями", "TLS 1.3 (внутр. сеть/VPN)")
+Rel(doctor, system, "Работа с EMR/PHI, направления в лаборатории", "TLS 1.3")
+Rel(cashier, system, "Платежи/ККМ", "TLS 1.3")
+Rel(ba, system, "Отчеты/выгрузки", "TLS 1.3")
+Rel(netadmin, system, "Администрирование/наблюдаемость", "TLS 1.3 + bastion")
+
+' Privacy/Security fabric — связи
+Rel(system, idp, "Аутентификация/авторизация (OIDC/MFA), атрибуты для ABAC", "TLS/mTLS")
+Rel(system, pdp, "Запросы на принятие решений по политикам (mask/allow/deny)", "mTLS")
+Rel(system, consent, "Проверка/фиксация согласий, обработка запросов субъекта", "TLS")
+Rel(system, kms, "Шифрование колонок/TDE, выдача ключей и секретов", "mTLS")
+Rel(system, catalog, "Каталог/теги/lineage, ретеншн-политики", "TLS")
+Rel(system, siem, "Неизменяемые журналы, события безопасности", "TLS")
+Rel(system, dlp, "Политики защиты документов/почты", "TLS")
+Rel(system, token, "Токенизация/псевдонимизация PII/PHI", "mTLS")
+Rel(system, apiGw, "Публикация/потребление внешних API", "mTLS")
+
+' Внешние контрагенты/интеграции
+Rel(apiGw, lab, "Направления/результаты анализов (минимизация PII)", "mTLS + контракт")
+Rel(apiGw, pay, "Эквайринг, токенизация карт (PCI DSS)", "mTLS + 3DS")
+Rel(system, acc, "Движения/отчеты (фискальные/бухгалтерские)", "TLS/VPN")
+Rel(system, inv, "Учет ТМЦ/склад", "TLS/VPN")
+Rel(system, ofd, "Фискальные чеки", "TLS")
+Rel(system, sms, "Уведомления без PHI", "TLS")
+
+SHOW_LEGEND()
+@enduml
