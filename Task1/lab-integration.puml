@@ -1,0 +1,32 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_LEFT_RIGHT()
+
+Person(doctor, "Врач", "Назначает анализы, просматривает результаты")
+Person(patient, "Пациент", "Сдаёт анализы, просматривает свои результаты")
+
+System_Boundary(medicamente, "Медикаменте") {
+  Container(apigw, "API-Gateway", "mTLS/JWT", "Проксирование запросов, политика минимизации")
+  Container(labint, "Lab-Integrator", "Java", "Обмен с лабораторией, вебхуки, валидация")
+  Container(medrec, "Med-Records Service", "Java/Postgres", "Хранение результатов (PHI), выдача в ЛК")
+  ContainerDb(mrdb, "Medical Records DB", "Postgres (AES-256)", "Результаты анализов, метаданные")
+  Container(portal, "Портал/Мобильное приложение", "Web/IOS/Android", "Доступ пациента к своим данным")
+  Container(audit, "Audit/WORM", "ELK/SIEM", "API‑трейсы, события доступа")
+}
+
+System_Ext(labapi, "API лаборатории", "Внешняя система лаборатории")
+System_Ext(notify, "Сервис уведомлений", "SMS/Email/Push")
+
+Rel(doctor, apigw, "Создание направления (min PII/PHI)")
+Rel(apigw, labapi, "REST (mTLS)")
+Rel(labapi, labint, "WebHook/Callback (TLS)")
+Rel(labint, medrec, "Результаты (PHI), файлы")
+Rel(medrec, mrdb, "SQL (AES-256)")
+Rel(medrec, portal, "Доступ к результатам (RBAC/ABAC)")
+Rel(medrec, notify, "Оповещение: 'результаты готовы'")
+Rel(apigw, audit, "Трейсы API")
+Rel(labint, audit, "Трейсы API")
+Rel(medrec, audit, "Доступ/выдача")
+
+SHOW_LEGEND()
+@enduml

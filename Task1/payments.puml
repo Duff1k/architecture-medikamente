@@ -1,0 +1,32 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_LEFT_RIGHT()
+
+Person(patient, "Пациент", "Оплачивает услуги")
+Person(cashier, "Кассир", "Проводит оплату, выдаёт чеки")
+
+System_Boundary(medicamente, "Медикаменте") {
+  Container(fe, "Frontend/CRM", "Web", "Интерфейс кассира/оператора")
+  Container(paygw, "Payment-Gateway", "PCI DSS", "Эквайринг, 3DS, токенизация PAN")
+  Container(billing, "Billing-Service", "Java", "Учёт платежей, статусы")
+  Container(visit, "Visit-Service", "Java", "Статус визита")
+  ContainerDb(acc1c, "1С:Бухгалтерия", "1С", "Фискальные данные, отчётность")
+  Container(audit, "Audit/WORM", "ELK/SIEM", "Журнал операций/инцидентов")
+}
+
+System_Ext(bank, "Банк/Эквайер", "Проведение платежей")
+System_Ext(tax, "Фискальный регистратор/ОФД", "Передача чеков в налоговые органы")
+
+Rel(cashier, fe, "Инициирует оплату")
+Rel(patient, fe, "Онлайн-оплата")
+Rel(fe, paygw, "Оплата (TLS), PAN->токен")
+Rel(paygw, bank, "Проведение платежа (TLS)")
+Rel(paygw, billing, "Статус, токен карты (TLS)")
+Rel(billing, acc1c, "Проводки/документы")
+Rel(billing, visit, "Обновление статуса визита")
+Rel(paygw, tax, "Фискальные данные")
+Rel(paygw, audit, "Логи/инциденты")
+Rel(billing, audit, "Логи/инциденты")
+
+SHOW_LEGEND()
+@enduml
